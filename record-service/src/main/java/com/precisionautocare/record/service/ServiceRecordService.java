@@ -2,6 +2,7 @@ package com.precisionautocare.record.service;
 
 import com.precisionautocare.common.exception.ResourceNotFoundException;
 import com.precisionautocare.record.client.BillingServiceClient;
+import com.precisionautocare.record.dto.CreateServiceRecordRequest;
 import com.precisionautocare.record.dto.InvoiceRequest;
 import com.precisionautocare.record.entity.ServiceRecord;
 import com.precisionautocare.record.repository.ServiceRecordRepository;
@@ -37,11 +38,25 @@ public class ServiceRecordService {
     }
 
     @Transactional
+    public ServiceRecord createRecord(CreateServiceRecordRequest request) {
+        ServiceRecord record = new ServiceRecord(
+                request.vehicleId(),
+                request.bookingId(),
+                request.serviceDate(),
+                request.serviceDetails().trim(),
+                request.technicianName().trim()
+        );
+        record.setUserId(request.userId());
+        return createRecord(record);
+    }
+
+    @Transactional
     public ServiceRecord createRecord(ServiceRecord record) {
         ServiceRecord savedRecord = serviceRecordRepository.save(record);
 
         BigDecimal amount = resolvePrice(savedRecord.getServiceDetails());
         InvoiceRequest invoiceRequest = new InvoiceRequest(
+                savedRecord.getUserId(),
                 savedRecord.getBookingId(),
                 savedRecord.getVehicleId(),
                 amount

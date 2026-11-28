@@ -1,9 +1,13 @@
 package com.precisionautocare.billing.controller;
 
+import com.precisionautocare.billing.dto.CreateInvoiceRequest;
 import com.precisionautocare.billing.entity.Invoice;
 import com.precisionautocare.billing.service.InvoiceService;
+import com.precisionautocare.common.security.JwtPrincipal;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -19,19 +23,30 @@ public class InvoiceController {
     }
 
     @PostMapping
-    public ResponseEntity<Invoice> createInvoice(@RequestBody Invoice invoice) {
+    public ResponseEntity<Invoice> createInvoice(
+            @Valid @RequestBody CreateInvoiceRequest request,
+            @AuthenticationPrincipal JwtPrincipal principal) {
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(invoiceService.createInvoice(invoice));
+                .body(invoiceService.createInvoice(request, principal));
     }
 
     @GetMapping
-    public ResponseEntity<List<Invoice>> getAllInvoices() {
-        return ResponseEntity.ok(invoiceService.getAllInvoices());
+    public ResponseEntity<List<Invoice>> getAllInvoices(@AuthenticationPrincipal JwtPrincipal principal) {
+        return ResponseEntity.ok(invoiceService.getInvoicesForUser(principal));
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<Invoice> getInvoiceById(@PathVariable Long id) {
-        return ResponseEntity.ok(invoiceService.getInvoiceById(id));
+    public ResponseEntity<Invoice> getInvoiceById(
+            @PathVariable Long id,
+            @AuthenticationPrincipal JwtPrincipal principal) {
+        return ResponseEntity.ok(invoiceService.getInvoiceById(id, principal));
+    }
+
+    @GetMapping("/booking/{bookingId}")
+    public ResponseEntity<Invoice> getInvoiceByBookingId(
+            @PathVariable Long bookingId,
+            @AuthenticationPrincipal JwtPrincipal principal) {
+        return ResponseEntity.ok(invoiceService.getInvoiceByBookingId(bookingId, principal));
     }
 
     @PutMapping("/{id}/pay")

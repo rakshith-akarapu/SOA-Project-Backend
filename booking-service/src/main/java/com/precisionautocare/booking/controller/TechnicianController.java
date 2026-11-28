@@ -4,6 +4,7 @@ import com.precisionautocare.booking.dto.CreateTechnicianRequest;
 import com.precisionautocare.booking.entity.Technician;
 import com.precisionautocare.booking.service.TechnicianService;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -43,10 +44,12 @@ public class TechnicianController {
     @PutMapping("/{id}/availability")
     public Technician setAvailability(
             @PathVariable Long id,
-            @RequestBody AvailabilityRequest request) {
+            @Valid @RequestBody AvailabilityRequest request) {
         return technicianService.setAvailability(id, request.available());
     }
 
-    public record AvailabilityRequest(boolean available) {
+    public record AvailabilityRequest(
+            @NotNull(message = "Availability is required")
+            Boolean available) {
     }
 }

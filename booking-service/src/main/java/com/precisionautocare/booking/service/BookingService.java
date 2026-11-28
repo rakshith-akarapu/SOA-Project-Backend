@@ -69,6 +69,7 @@ public class BookingService {
         Booking savedBooking = bookingRepository.save(booking);
 
         ServiceRecordRequest recordRequest = new ServiceRecordRequest(
+                savedBooking.getUserId(),
                 savedBooking.getVehicleId(),
                 savedBooking.getId(),
                 savedBooking.getServiceDate(),

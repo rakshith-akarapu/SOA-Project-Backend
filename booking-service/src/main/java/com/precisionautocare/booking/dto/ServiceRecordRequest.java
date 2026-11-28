@@ -4,6 +4,7 @@ import java.time.LocalDate;
 
 public class ServiceRecordRequest {
 
+    private Long userId;
     private Long vehicleId;
     private Long bookingId;
     private LocalDate serviceDate;
@@ -19,12 +20,31 @@ public class ServiceRecordRequest {
             LocalDate serviceDate,
             String serviceDetails,
             String technicianName) {
+        this(null, vehicleId, bookingId, serviceDate, serviceDetails, technicianName);
+    }
 
+    public ServiceRecordRequest(
+            Long userId,
+            Long vehicleId,
+            Long bookingId,
+            LocalDate serviceDate,
+            String serviceDetails,
+            String technicianName) {
+
+        this.userId = userId;
         this.vehicleId = vehicleId;
         this.bookingId = bookingId;
         this.serviceDate = serviceDate;
         this.serviceDetails = serviceDetails;
         this.technicianName = technicianName;
+    }
+
+    public Long getUserId() {
+        return userId;
+    }
+
+    public void setUserId(Long userId) {
+        this.userId = userId;
     }
 
     public Long getVehicleId() {

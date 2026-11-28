@@ -19,7 +19,7 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers(HttpMethod.GET, "/api/billing/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/api/billing/**").hasAnyRole("ADMIN", "CUSTOMER")
                         .requestMatchers(HttpMethod.POST, "/api/billing/**").hasAnyRole("ADMIN", "TECHNICIAN", "CUSTOMER")
                         .requestMatchers(HttpMethod.PUT, "/api/billing/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.DELETE, "/api/billing/**").hasRole("ADMIN")

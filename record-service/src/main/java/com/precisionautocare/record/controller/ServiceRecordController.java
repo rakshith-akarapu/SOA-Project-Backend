@@ -1,7 +1,9 @@
 package com.precisionautocare.record.controller;
 
+import com.precisionautocare.record.dto.CreateServiceRecordRequest;
 import com.precisionautocare.record.entity.ServiceRecord;
 import com.precisionautocare.record.service.ServiceRecordService;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -19,9 +21,9 @@ public class ServiceRecordController {
     }
 
     @PostMapping
-    public ResponseEntity<ServiceRecord> createRecord(@RequestBody ServiceRecord record) {
+    public ResponseEntity<ServiceRecord> createRecord(@Valid @RequestBody CreateServiceRecordRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(serviceRecordService.createRecord(record));
+                .body(serviceRecordService.createRecord(request));
     }
 
     @GetMapping
