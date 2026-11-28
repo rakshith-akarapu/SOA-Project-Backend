@@ -1,6 +1,6 @@
 package com.precisionautocare.auth.config;
 
-import com.precisionautocare.auth.security.JwtAuthenticationFilter;
+import com.precisionautocare.common.security.JwtAuthenticationFilter;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -26,46 +26,25 @@ public class SecurityConfig {
     }
 
     @Bean
-    public SecurityFilterChain securityFilterChain(
-            HttpSecurity http) throws Exception {
-
+    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
-            // Disable CSRF because we are using JWT
             .csrf(csrf -> csrf.disable())
-
-            // JWT authentication is stateless
             .sessionManagement(session ->
-                session.sessionCreationPolicy(
-                    SessionCreationPolicy.STATELESS
-                )
+                session.sessionCreationPolicy(SessionCreationPolicy.STATELESS)
             )
-
-            // Authentication rules
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers(
-                    "/api/auth/register",
-                    "/api/auth/login"
-                ).permitAll()
+                .requestMatchers("/api/auth/register", "/api/auth/login").permitAll()
                 .anyRequest().authenticated()
             )
-
-            // Explicitly return 401 when no valid authentication exists
             .exceptionHandling(exception ->
-                exception.authenticationEntryPoint(
-                    (request, response, authException) -> {
-                        response.sendError(
-                            HttpServletResponse.SC_UNAUTHORIZED,
-                            "Unauthorized"
-                        );
-                    }
+                exception.authenticationEntryPoint((request, response, authException) ->
+                    response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Unauthorized")
+                )
+                .accessDeniedHandler((request, response, denied) ->
+                    response.sendError(HttpServletResponse.SC_FORBIDDEN, "Forbidden")
                 )
             )
-
-            // Check JWT before normal username/password authentication
-            .addFilterBefore(
-                jwtAuthenticationFilter,
-                UsernamePasswordAuthenticationFilter.class
-            );
+            .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
     }

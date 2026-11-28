@@ -1,9 +1,19 @@
 package com.precisionautocare.auth.controller;
 
+import com.precisionautocare.auth.dto.AuthResponse;
+import com.precisionautocare.auth.dto.LoginRequest;
+import com.precisionautocare.auth.dto.RegisterRequest;
+import com.precisionautocare.auth.dto.UserProfileResponse;
 import com.precisionautocare.auth.entity.User;
 import com.precisionautocare.auth.repository.UserRepository;
-import com.precisionautocare.auth.service.JwtService;
+import com.precisionautocare.common.exception.ConflictException;
+import com.precisionautocare.common.security.JwtPrincipal;
+import com.precisionautocare.common.security.JwtService;
+import com.precisionautocare.common.security.UserRole;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
 
@@ -19,61 +29,55 @@ public class AuthController {
             UserRepository userRepository,
             PasswordEncoder passwordEncoder,
             JwtService jwtService) {
-
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
     }
 
     @PostMapping("/register")
-    public ResponseEntity<String> register(@RequestBody User user) {
-
-        if (userRepository.findByUsername(user.getUsername()).isPresent()) {
-            return ResponseEntity
-                    .badRequest()
-                    .body("Username already exists");
+    public ResponseEntity<UserProfileResponse> register(@Valid @RequestBody RegisterRequest request) {
+        String normalizedUsername = request.username().trim();
+        if (userRepository.findByUsername(normalizedUsername).isPresent()) {
+            throw new ConflictException("Username already exists");
         }
 
-        user.setPassword(
-                passwordEncoder.encode(user.getPassword())
-        );
+        User saved = userRepository.save(new User(
+                normalizedUsername,
+                passwordEncoder.encode(request.password()),
+                UserRole.CUSTOMER.name()
+        ));
 
-        userRepository.save(user);
-
-        return ResponseEntity.ok("User registered successfully");
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(new UserProfileResponse(saved.getId(), saved.getUsername(), saved.getRole()));
     }
 
     @PostMapping("/login")
-    public ResponseEntity<String> login(@RequestBody User user) {
-
+    public ResponseEntity<?> login(@Valid @RequestBody LoginRequest request) {
         User existingUser = userRepository
-                .findByUsername(user.getUsername())
+                .findByUsername(request.username().trim())
                 .orElse(null);
 
-        if (existingUser == null) {
-            return ResponseEntity
-                    .status(401)
-                    .body("Invalid username or password");
+        if (existingUser == null || !passwordEncoder.matches(request.password(), existingUser.getPassword())) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid username or password");
         }
 
-        if (!passwordEncoder.matches(
-                user.getPassword(),
-                existingUser.getPassword())) {
-
-            return ResponseEntity
-                    .status(401)
-                    .body("Invalid username or password");
+        UserRole role;
+        try {
+            role = UserRole.from(existingUser.getRole());
+        } catch (IllegalArgumentException invalidRole) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Account role is not valid");
         }
 
-        String token = jwtService.generateToken(
-                existingUser.getUsername(),
-                existingUser.getRole()
-        );
-
-        return ResponseEntity.ok(token);
+        String token = jwtService.generateToken(existingUser.getId(), existingUser.getUsername(), role);
+        return ResponseEntity.ok(new AuthResponse(token, existingUser.getId(), existingUser.getUsername(), role.name()));
     }
-    @GetMapping("/test")
-    public ResponseEntity<String> test() {
-        return ResponseEntity.ok("JWT authentication is working!");
+
+    @GetMapping("/me")
+    public ResponseEntity<UserProfileResponse> me(@AuthenticationPrincipal JwtPrincipal principal) {
+        return ResponseEntity.ok(new UserProfileResponse(
+                principal.userId(),
+                principal.username(),
+                principal.role().name()
+        ));
     }
 }

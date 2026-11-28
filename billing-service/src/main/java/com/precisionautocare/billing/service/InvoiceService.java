@@ -2,6 +2,8 @@ package com.precisionautocare.billing.service;
 
 import com.precisionautocare.billing.entity.Invoice;
 import com.precisionautocare.billing.repository.InvoiceRepository;
+import com.precisionautocare.common.exception.ConflictException;
+import com.precisionautocare.common.exception.ResourceNotFoundException;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
@@ -17,10 +19,8 @@ public class InvoiceService {
     }
 
     public Invoice createInvoice(Invoice invoice) {
-
         invoice.setInvoiceDate(LocalDate.now());
         invoice.setStatus("UNPAID");
-
         return invoiceRepository.save(invoice);
     }
 
@@ -30,10 +30,20 @@ public class InvoiceService {
 
     public Invoice getInvoiceById(Long id) {
         return invoiceRepository.findById(id)
-                .orElse(null);
+                .orElseThrow(() -> new ResourceNotFoundException("Invoice not found: " + id));
+    }
+
+    public Invoice markAsPaid(Long id) {
+        Invoice invoice = getInvoiceById(id);
+        if ("PAID".equals(invoice.getStatus())) {
+            throw new ConflictException("Invoice is already marked as PAID");
+        }
+        invoice.setStatus("PAID");
+        return invoiceRepository.save(invoice);
     }
 
     public void deleteInvoice(Long id) {
-        invoiceRepository.deleteById(id);
+        Invoice existing = getInvoiceById(id);
+        invoiceRepository.delete(existing);
     }
 }

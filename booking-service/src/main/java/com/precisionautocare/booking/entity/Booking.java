@@ -26,6 +26,12 @@ public class Booking {
     @Column(nullable = false)
     private String status;
 
+    private Long serviceCenterId;
+
+    private Long assignedTechnicianId;
+
+    private String assignedTechnicianName;
+
     public Booking() {
     }
 
@@ -35,7 +41,6 @@ public class Booking {
             LocalDate serviceDate,
             String serviceType,
             String status) {
-
         this.userId = userId;
         this.vehicleId = vehicleId;
         this.serviceDate = serviceDate;
@@ -85,5 +90,29 @@ public class Booking {
 
     public void setStatus(String status) {
         this.status = status;
+    }
+
+    public Long getServiceCenterId() {
+        return serviceCenterId;
+    }
+
+    public void setServiceCenterId(Long serviceCenterId) {
+        this.serviceCenterId = serviceCenterId;
+    }
+
+    public Long getAssignedTechnicianId() {
+        return assignedTechnicianId;
+    }
+
+    public void setAssignedTechnicianId(Long assignedTechnicianId) {
+        this.assignedTechnicianId = assignedTechnicianId;
+    }
+
+    public String getAssignedTechnicianName() {
+        return assignedTechnicianName;
+    }
+
+    public void setAssignedTechnicianName(String assignedTechnicianName) {
+        this.assignedTechnicianName = assignedTechnicianName;
     }
 }

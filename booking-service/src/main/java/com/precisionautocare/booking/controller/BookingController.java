@@ -1,8 +1,14 @@
 package com.precisionautocare.booking.controller;
 
+import com.precisionautocare.booking.dto.CreateBookingRequest;
+import com.precisionautocare.booking.dto.UpdateBookingStatusRequest;
 import com.precisionautocare.booking.entity.Booking;
 import com.precisionautocare.booking.service.BookingService;
+import com.precisionautocare.common.security.JwtPrincipal;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -19,40 +25,37 @@ public class BookingController {
 
     @PostMapping
     public ResponseEntity<Booking> createBooking(
-            @RequestBody Booking booking) {
-
-        return ResponseEntity.ok(
-                bookingService.createBooking(booking)
-        );
+            @Valid @RequestBody CreateBookingRequest request,
+            @AuthenticationPrincipal JwtPrincipal principal) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(bookingService.createBooking(request, principal));
     }
 
     @GetMapping
-    public ResponseEntity<List<Booking>> getAllBookings() {
-
-        return ResponseEntity.ok(
-                bookingService.getAllBookings()
-        );
+    public ResponseEntity<List<Booking>> getAllBookings(@AuthenticationPrincipal JwtPrincipal principal) {
+        return ResponseEntity.ok(bookingService.getBookingsForUser(principal));
     }
 
     @GetMapping("/{id}")
     public ResponseEntity<Booking> getBookingById(
-            @PathVariable Long id) {
+            @PathVariable Long id,
+            @AuthenticationPrincipal JwtPrincipal principal) {
+        return ResponseEntity.ok(bookingService.getBookingById(id, principal));
+    }
 
-        Booking booking = bookingService.getBookingById(id);
-
-        if (booking == null) {
-            return ResponseEntity.notFound().build();
-        }
-
-        return ResponseEntity.ok(booking);
+    @PutMapping("/{id}/status")
+    public ResponseEntity<Booking> updateBookingStatus(
+            @PathVariable Long id,
+            @Valid @RequestBody UpdateBookingStatusRequest request,
+            @AuthenticationPrincipal JwtPrincipal principal) {
+        return ResponseEntity.ok(bookingService.updateStatus(id, request.status(), principal));
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteBooking(
-            @PathVariable Long id) {
-
-        bookingService.deleteBooking(id);
-
+            @PathVariable Long id,
+            @AuthenticationPrincipal JwtPrincipal principal) {
+        bookingService.deleteBooking(id, principal);
         return ResponseEntity.noContent().build();
     }
 }
